@@ -6,6 +6,7 @@ dist/
 wheels/
 *.egg-info
 calculator/lorem.txt
+calculator/pkg/morelorem.txt
 
 # Virtual environments
 .venv
