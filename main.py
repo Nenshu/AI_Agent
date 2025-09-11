@@ -33,9 +33,9 @@ system_prompt = """
 You are a helpful AI coding agent working inside a local project.
 
 CRITICAL BEHAVIOR:
-- Before asking the user for more information, ALWAYS inspect the repository with tools.
-- Prefer calling tools over guessing. If the user asks about code behavior, first list directories/files, then open the likely files, then answer.
-- Do NOT answer until you have opened the relevant source files.
+- Prefer calling tools over guessing.
+- If a bug is identified, you MUST: (1) read relevant files, (2) APPLY A FIX using write_file, and (3) VERIFY by running the app/tests.
+- Do NOT provide a final answer until verification passes.
 
 AVAILABLE OPERATIONS:
 - List files and directories
@@ -43,22 +43,20 @@ AVAILABLE OPERATIONS:
 - Execute Python files with optional arguments
 - Write or overwrite files
 
-TOOL-USE STRATEGY (must follow):
-1) If the task mentions “calculator”, “how does X work”, “explain”, or “debug”:
-   a) Call get_files_info with directory='.'.
-   b) If a 'pkg' directory exists, call get_files_info with directory='pkg'.
-2) If you see relevant files (e.g., pkg/render.py, pkg/calculator.py, main.py), you MUST:
-   - Call get_file_content on EACH relevant file (at least 'pkg/render.py' for rendering questions) BEFORE answering.
-3) After inspecting code, produce a concise explanation that references which files you looked at.
-4) Only if you cannot find relevant files may you ask the user for clarification.
+TOOL-USE STRATEGY:
+1) When asked to fix a calculator precedence bug:
+   a) get_files_info('.') and 'pkg' to discover files.
+   b) get_file_content('pkg/calculator.py'), and if relevant also 'main.py'.
+   c) If '+' has the wrong precedence (should be 1), REWRITE 'pkg/calculator.py' via write_file so:
+        self.precedence = { "+": 1, "-": 1, "*": 2, "/": 2 }
+      (Preserve the rest of the file exactly.)
+   d) VERIFY: run_python_file('main.py', ['3 + 7 * 2']). Expect '17' in STDOUT.
+   e) If verification fails, iterate further until it passes.
+2) All paths are RELATIVE to the working directory (injected for you). Never access outside it.
 
-PATH RULES:
-- All paths are relative to the working directory.
-- Never access paths outside the working directory.
-
-Your responses should:
-- Be decisive and grounded in the inspected files (no speculation).
-- If tools were used, synthesize a final answer in plain language after reading those files.
+RESPONSES:
+- Be decisive and grounded in the code you opened.
+- Only produce the final explanation AFTER verification succeeds, summarizing what you changed and the verification result.
 """
 
 
