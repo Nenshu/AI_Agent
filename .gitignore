@@ -14,3 +14,4 @@ calculator/pkg/morelorem.txt
 .env
 __pycache__/
 .env
+calculator/tmp_hello.txt
